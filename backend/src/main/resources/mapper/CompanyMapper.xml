@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.yiliao.mapper.CompanyMapper">
+  <select id="count" resultType="long">
+    SELECT COUNT(*) FROM company t <include refid="com.yiliao.mapper.CatalogMapper.whereClause"/>
+  </select>
+  <select id="rows" resultMap="com.yiliao.mapper.CatalogMapper.entry">
+    SELECT t.id, t.name
+    <if test="includeDrugCount != null">
+      , (SELECT COUNT(*) FROM drug d WHERE d.company_id=t.id) AS `drugCount`
+    </if>
+    FROM company t
+    <include refid="com.yiliao.mapper.CatalogMapper.whereClause"/> ORDER BY t.id LIMIT #{size} OFFSET #{offset}
+    <if test="lock != null">FOR UPDATE</if>
+  </select>
+  <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+    INSERT INTO company (name) VALUES (#{v.name})
+  </insert>
+  <update id="update">UPDATE company SET name=#{v.name} WHERE id=#{id}</update>
+  <delete id="delete">DELETE FROM company WHERE id=#{id}</delete>
+</mapper>

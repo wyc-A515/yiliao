@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.yiliao.mapper.PolicyMapper">
+  <select id="count" resultType="long">
+    SELECT COUNT(*) FROM company_policy t <include refid="com.yiliao.mapper.CatalogMapper.whereClause"/>
+  </select>
+  <select id="rows" resultMap="com.yiliao.mapper.CatalogMapper.entry">
+    SELECT t.id, t.name, t.company_id AS `companyId`, company.name AS `companyName`, t.type AS `type`, t.content AS `content` FROM company_policy t LEFT JOIN company company ON company.id=t.company_id
+    <include refid="com.yiliao.mapper.CatalogMapper.whereClause"/> ORDER BY t.id LIMIT #{size} OFFSET #{offset}
+    <if test="lock != null">FOR UPDATE</if>
+  </select>
+  <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+    INSERT INTO company_policy (company_id,name,type,content) VALUES (#{v.companyId},#{v.name},#{v.type},#{v.content})
+  </insert>
+  <update id="update">UPDATE company_policy SET company_id=#{v.companyId},name=#{v.name},type=#{v.type},content=#{v.content} WHERE id=#{id}</update>
+  <delete id="delete">DELETE FROM company_policy WHERE id=#{id}</delete>
+</mapper>

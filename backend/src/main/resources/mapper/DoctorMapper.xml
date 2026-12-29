@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.yiliao.mapper.DoctorMapper">
+  <select id="count" resultType="long">
+    SELECT COUNT(*) FROM doctor t <include refid="com.yiliao.mapper.CatalogMapper.whereClause"/>
+  </select>
+  <select id="rows" resultMap="com.yiliao.mapper.CatalogMapper.entry">
+    SELECT t.id, t.name, t.doctor_no AS `doctorNo`, COALESCE(d.name,t.department) AS `department`,
+      COALESCE(d.name,t.department) AS `departmentName`,t.department_id AS `departmentId`,
+      h.id AS `hospitalId`,h.name AS `hospitalName`, t.title AS `title`, t.city_id AS `cityId`, city.name AS `cityName`, u.username, t.user_id AS `userId`
+    FROM doctor t LEFT JOIN department d ON t.department_id=d.id
+    LEFT JOIN hospital h ON d.hospital_id=h.id LEFT JOIN city city ON city.id=t.city_id JOIN sys_user u ON u.id=t.user_id
+    <include refid="com.yiliao.mapper.CatalogMapper.whereClause"/> ORDER BY t.id LIMIT #{size} OFFSET #{offset}
+    <if test="lock != null">FOR UPDATE</if>
+  </select>
+  <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+    INSERT INTO doctor (doctor_no,name,department,department_id,title,city_id,user_id) VALUES (#{v.doctorNo},#{v.name},#{v.department},#{v.departmentId},#{v.title},#{v.cityId},#{v.userId})
+  </insert>
+  <update id="update">UPDATE doctor SET doctor_no=#{v.doctorNo},name=#{v.name},department=#{v.department},department_id=#{v.departmentId},title=#{v.title},city_id=#{v.cityId} WHERE id=#{id}</update>
+  <delete id="delete">DELETE FROM doctor WHERE id=#{id}</delete>
+</mapper>

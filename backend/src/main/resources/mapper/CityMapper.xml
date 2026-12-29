@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.yiliao.mapper.CityMapper">
+  <sql id="citySource">
+    FROM city t
+    <if test="cityDrugId != null">
+      JOIN (
+        SELECT s.city_id, COUNT(*) AS site_count
+        FROM sale_site s JOIN site_drug sd ON sd.site_id=s.id
+        WHERE sd.drug_id=#{cityDrugId}
+        GROUP BY s.city_id
+      ) matched ON matched.city_id=t.id
+    </if>
+    <include refid="com.yiliao.mapper.CatalogMapper.whereClause"/>
+  </sql>
+  <select id="count" resultType="long">
+    SELECT COUNT(*) <include refid="citySource"/>
+  </select>
+  <select id="rows" resultMap="com.yiliao.mapper.CatalogMapper.entry">
+    SELECT t.id, t.name
+    <choose>
+      <when test="includeHospitalCount != null or includeResources != null">
+        , (SELECT COUNT(*) FROM hospital h WHERE h.city_id=t.id) AS `hospitalCount`
+        <if test="includeResources != null">
+          , (SELECT COUNT(*) FROM doctor d WHERE d.city_id=t.id) AS `doctorCount`
+          , (SELECT COUNT(*) FROM sale_site s WHERE s.city_id=t.id AND s.is_pharmacy=TRUE) AS `pharmacyCount`
+        </if>
+      </when>
+      <when test="cityDrugId != null">, matched.site_count AS `siteCount`</when>
+      <when test="includeSiteCount != null">
+        , (SELECT COUNT(*) FROM sale_site s WHERE s.city_id=t.id) AS `siteCount`
+      </when>
+    </choose>
+    <include refid="citySource"/> ORDER BY t.id LIMIT #{size} OFFSET #{offset}
+    <if test="lock != null">FOR UPDATE</if>
+  </select>
+  <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+    INSERT INTO city (name) VALUES (#{v.name})
+  </insert>
+  <delete id="delete">DELETE FROM city WHERE id=#{id}</delete>
+</mapper>

@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.yiliao.mapper.CatalogMapper">
+  <!-- 各业务表共用筛选条件和字段映射 -->
+  <sql id="whereClause">
+    <where>
+      <if test="id != null">AND t.id=#{id}</if>
+      <if test="name != null">AND t.name LIKE CONCAT('%',#{name},'%') ESCAPE '!'</if>
+      <if test="doctorNo != null">AND t.doctor_no LIKE CONCAT('%',#{doctorNo},'%') ESCAPE '!'</if>
+      <if test="departmentId != null">AND t.department_id=#{departmentId}</if>
+      <if test="doctorHospitalId != null">
+        AND t.department_id IN (SELECT id FROM department WHERE hospital_id=#{doctorHospitalId})
+      </if>
+      <if test="hospitalId != null">AND t.hospital_id=#{hospitalId}</if>
+      <if test="companyId != null">AND t.company_id=#{companyId}</if>
+      <if test="cityId != null">AND t.city_id=#{cityId}</if>
+      <if test="pharmaciesOnly != null">AND t.is_pharmacy=TRUE</if>
+      <if test="siteDrugId != null">AND EXISTS (SELECT 1 FROM site_drug sd WHERE sd.site_id=t.id AND sd.drug_id=#{siteDrugId})</if>
+    </where>
+  </sql>
+  <resultMap id="entry" type="java.util.HashMap" autoMapping="true">
+    <result column="drugCount" property="drugCount"/>
+    <result column="siteCount" property="siteCount"/>
+    <result column="hospitalCount" property="hospitalCount"/>
+    <result column="pharmacyCount" property="pharmacyCount"/>
+    <result column="quantity" property="quantity"/>
+    <result column="departmentCount" property="departmentCount"/>
+    <result column="doctorCount" property="doctorCount"/>
+    <result column="hospitalId" property="hospitalId"/>
+    <result column="departmentId" property="departmentId"/>
+    <result column="hospitalName" property="hospitalName"/>
+    <result column="departmentName" property="departmentName"/>
+    <result column="doctorNo" property="doctorNo"/>
+    <result column="userId" property="userId"/>
+    <result column="cityId" property="cityId"/>
+    <result column="companyId" property="companyId"/>
+    <result column="insuranceId" property="insuranceId"/>
+    <result column="companyName" property="companyName"/>
+    <result column="cityName" property="cityName"/>
+    <result column="insuranceName" property="insuranceName"/>
+    <result column="imagePath" property="imagePath"/>
+    <result column="insuranceContent" property="insuranceContent"/>
+    <result column="publishedOn" property="publishedOn" javaType="string"/>
+    <result column="effectiveOn" property="effectiveOn" javaType="string"/>
+    <result column="sourceUrl" property="sourceUrl"/>
+    <result column="insuranceUrl" property="insuranceUrl"/>
+    <result column="isPharmacy" property="isPharmacy"/>
+  </resultMap>
+  <resultMap id="permission" type="com.yiliao.entity.Permission" autoMapping="false">
+    <constructor>
+      <idArg column="id" javaType="_long"/>
+      <arg column="pid" javaType="_long"/>
+      <arg column="name" javaType="string"/>
+      <arg column="path" javaType="string"/>
+      <arg column="component" javaType="string"/>
+      <arg column="title" javaType="string"/>
+    </constructor>
+  </resultMap>
+  <select id="permissions" resultMap="permission">
+    SELECT p.id,p.pid,p.name,p.path,p.component,p.title FROM permission p JOIN role_permission rp ON rp.permission_id=p.id
+    JOIN sys_user u ON u.role_id=rp.role_id WHERE u.id=#{userId} AND p.path &lt;&gt; '/departments' ORDER BY CASE WHEN p.id=2 THEN 0 WHEN p.id=10 THEN 1 ELSE 2 END,p.id
+  </select>
+</mapper>

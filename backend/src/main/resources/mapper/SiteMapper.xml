@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.yiliao.mapper.SiteMapper">
+  <select id="count" resultType="long">
+    SELECT COUNT(*) FROM sale_site t <include refid="com.yiliao.mapper.CatalogMapper.whereClause"/>
+  </select>
+  <select id="rows" resultMap="com.yiliao.mapper.CatalogMapper.entry">
+    SELECT t.id, t.name, t.city_id AS `cityId`, city.name AS `cityName`, t.address AS `address`, t.longitude AS `longitude`, t.latitude AS `latitude`, t.is_pharmacy AS `isPharmacy`,
+      (SELECT COUNT(*) FROM site_drug sd WHERE sd.site_id=t.id) AS `drugCount`
+      <if test="siteDrugId != null">, (SELECT sd.quantity FROM site_drug sd WHERE sd.site_id=t.id AND sd.drug_id=#{siteDrugId}) AS quantity</if>
+    FROM sale_site t LEFT JOIN city city ON city.id=t.city_id
+    <include refid="com.yiliao.mapper.CatalogMapper.whereClause"/> ORDER BY t.id LIMIT #{size} OFFSET #{offset}
+    <if test="lock != null">FOR UPDATE</if>
+  </select>
+  <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+    INSERT INTO sale_site (name,city_id,address,longitude,latitude,is_pharmacy) VALUES (#{v.name},#{v.cityId},#{v.address},#{v.longitude},#{v.latitude},#{v.isPharmacy})
+  </insert>
+  <update id="update">UPDATE sale_site SET name=#{v.name},city_id=#{v.cityId},address=#{v.address},longitude=#{v.longitude},latitude=#{v.latitude},is_pharmacy=#{v.isPharmacy} WHERE id=#{id}</update>
+  <delete id="delete">DELETE FROM sale_site WHERE id=#{id}</delete>
+</mapper>

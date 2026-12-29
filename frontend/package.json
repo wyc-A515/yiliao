@@ -1,0 +1,20 @@
+{
+  "name": "yiliao",
+  "private": true,
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build"
+  },
+  "dependencies": {
+    "axios": "^1.8.4",
+    "echarts": "^5.6.0",
+    "element-ui": "2.4.5",
+    "vue": "2.6.11",
+    "vue-router": "3.6.5",
+    "vuex": "3.6.2"
+  },
+  "devDependencies": {
+    "vite": "^5.4.19",
+    "vue-template-compiler": "2.6.11"
+  }
+}

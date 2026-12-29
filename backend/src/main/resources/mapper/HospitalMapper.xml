@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.yiliao.mapper.HospitalMapper">
+  <select id="count" resultType="long">
+    SELECT COUNT(*) FROM hospital t <include refid="com.yiliao.mapper.CatalogMapper.whereClause"/>
+  </select>
+  <select id="rows" resultMap="com.yiliao.mapper.CatalogMapper.entry">
+    SELECT t.id,t.name,t.city_id AS `cityId`,p.name AS `cityName`,
+      (SELECT COUNT(*) FROM department d WHERE d.hospital_id=t.id) AS `departmentCount`,
+      (SELECT COUNT(*) FROM doctor doc JOIN department d ON d.id=doc.department_id WHERE d.hospital_id=t.id) AS `doctorCount`
+    FROM hospital t JOIN city p ON p.id=t.city_id
+    <include refid="com.yiliao.mapper.CatalogMapper.whereClause"/> ORDER BY t.id LIMIT #{size} OFFSET #{offset}
+    <if test="lock != null">FOR UPDATE</if>
+  </select>
+  <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+    INSERT INTO hospital (name,city_id) VALUES (#{v.name},#{v.cityId})
+  </insert>
+  <update id="update">
+    UPDATE hospital SET name=#{v.name},city_id=#{v.cityId} WHERE id=#{id}
+  </update>
+  <delete id="delete">DELETE FROM hospital WHERE id=#{id}</delete>
+</mapper>

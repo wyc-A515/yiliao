@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.yiliao.mapper.InsuranceMapper">
+  <select id="count" resultType="long">
+    SELECT COUNT(*) FROM insurance_policy t <include refid="com.yiliao.mapper.CatalogMapper.whereClause"/>
+  </select>
+  <select id="rows" resultMap="com.yiliao.mapper.CatalogMapper.entry">
+    SELECT t.id,t.name,t.type,t.content,t.publisher,t.published_on AS `publishedOn`,
+      t.effective_on AS `effectiveOn`,t.source_url AS `sourceUrl` FROM insurance_policy t
+    <include refid="com.yiliao.mapper.CatalogMapper.whereClause"/> ORDER BY t.published_on DESC,t.id DESC LIMIT #{size} OFFSET #{offset}
+    <if test="lock != null">FOR UPDATE</if>
+  </select>
+  <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+    INSERT INTO insurance_policy (name,type,content,publisher,published_on,effective_on,source_url)
+    VALUES (#{v.name},#{v.type},#{v.content},#{v.publisher},#{v.publishedOn},#{v.effectiveOn},#{v.sourceUrl})
+  </insert>
+  <update id="update">
+    UPDATE insurance_policy SET name=#{v.name},type=#{v.type},content=#{v.content},publisher=#{v.publisher},
+      published_on=#{v.publishedOn},effective_on=#{v.effectiveOn},source_url=#{v.sourceUrl} WHERE id=#{id}
+  </update>
+  <delete id="delete">DELETE FROM insurance_policy WHERE id=#{id}</delete>
+</mapper>

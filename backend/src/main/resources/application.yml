@@ -1,0 +1,48 @@
+server:
+  address: 127.0.0.1
+  port: 8080
+  servlet:
+    session:
+      timeout: 1800s
+      cookie:
+        http-only: true
+        same-site: lax
+spring:
+  config.import: optional:file:./.env.amap.properties,optional:file:../.env.amap.properties
+  profiles:
+    default: mysql-local
+  datasource:
+    url: ${DB_URL:jdbc:mysql://localhost:3306/yiliao?serverTimezone=Asia/Shanghai&characterEncoding=UTF-8}
+    username: ${DB_USER}
+    password: ${DB_PASSWORD}
+  sql.init.mode: never
+  sql.init.encoding: UTF-8
+  servlet.multipart:
+    max-file-size: 5MB
+    max-request-size: 12MB
+  jackson.parser.strict-duplicate-detection: true
+mybatis:
+  mapper-locations: classpath:mapper/*.xml
+  configuration:
+    call-setters-on-nulls: true
+app:
+  images: ${IMAGE_DIR:${app.data-dir:./data}/images}
+  dashboard: ${DASHBOARD:true}
+  map-key: ${AMAP_KEY:}
+  map-security-code: ${AMAP_SECURITY_CODE:}
+---
+spring:
+  config.activate.on-profile: mysql-local
+  config.import: optional:file:${user.home}/AppData/Local/YiliaoMySQL/mysql-local.properties
+---
+spring:
+  config.activate.on-profile: mysql
+server.servlet.session.cookie.secure: true
+---
+spring:
+  config.activate.on-profile: demo
+  sql.init.mode: always
+  datasource:
+    url: jdbc:h2:mem:yiliao;MODE=MySQL;DATABASE_TO_LOWER=TRUE
+    username: sa
+    password: ""

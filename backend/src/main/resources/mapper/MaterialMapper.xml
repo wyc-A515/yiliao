@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.yiliao.mapper.MaterialMapper">
+  <select id="count" resultType="long">
+    SELECT COUNT(*) FROM material t <include refid="com.yiliao.mapper.CatalogMapper.whereClause"/>
+  </select>
+  <select id="rows" resultMap="com.yiliao.mapper.CatalogMapper.entry">
+    SELECT t.id, t.name, t.description AS `description` FROM material t
+    <include refid="com.yiliao.mapper.CatalogMapper.whereClause"/> ORDER BY t.id LIMIT #{size} OFFSET #{offset}
+    <if test="lock != null">FOR UPDATE</if>
+  </select>
+  <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+    INSERT INTO material (name,description) VALUES (#{v.name},#{v.description})
+  </insert>
+  <update id="update">UPDATE material SET name=#{v.name},description=#{v.description} WHERE id=#{id}</update>
+  <delete id="delete">DELETE FROM material WHERE id=#{id}</delete>
+</mapper>
