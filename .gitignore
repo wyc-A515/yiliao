@@ -1,0 +1,9 @@
+/.idea/
+*.iml
+**/data/
+**/target/
+**/node_modules/
+*.log
+.env
+.env.*
+/demo/*.jar
