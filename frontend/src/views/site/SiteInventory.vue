@@ -4,6 +4,7 @@
       <button @click="$emit('exit')" :disabled="busy"><i class="el-icon-arrow-left"></i> {{backLabel}}</button>
       <i class="el-icon-arrow-right"></i>
       <h2>{{current.name}}</h2>
+      <el-button type="text" @click="$router.push({path:'/map',query:{mode:'site',cityId:current.cityId,id:current.id}})">药店导航</el-button>
       <span><i class="el-icon-location-outline"></i> {{current.cityName}} · {{current.address}}</span>
     </div>
     <section v-loading="loading" class="panel">

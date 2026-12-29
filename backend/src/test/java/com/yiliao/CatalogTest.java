@@ -19,6 +19,23 @@ class CatalogTest {
     @Autowired CatalogService service;
     @Autowired com.yiliao.service.MenuService menus;
 
+    @Test void migrateTeachingPlaces() throws Exception {
+        var places=new java.util.ArrayList<Map<String,Object>>();
+        var before=service.list(SALE_SITE,Map.of("drugId","6")).get("total");
+        int i=0;
+        for(var city:java.util.List.of("沈阳市","大连市","鞍山市")){
+            double x=new double[]{123.43,121.62,122.99}[i],y=new double[]{41.81,38.92,41.11}[i++];
+            for(int k=0;k<5;k++)places.add(Map.of("city",city,"kind",k<2?"hospital":"site",
+                "name",city+"样例"+k,"address","测试地址","longitude",String.format(java.util.Locale.ROOT,"%.5f",x+k*.001),"latitude",y));
+        }
+        service.replaceDemoLocations(places);
+        assertEquals("沈阳市",service.detail(CITY,1).get("name"));
+        assertEquals("沈阳市样例0",service.detail(DOCTOR,1).get("hospitalName"));
+        assertEquals("测试地址",service.detail(HOSPITAL,1).get("address"));
+        assertEquals("大连市样例2",service.detail(SALE_SITE,4).get("name"));
+        assertEquals(before,service.list(SALE_SITE,Map.of("drugId","6")).get("total"));
+        assertThrows(Problem.class,()->service.replaceDemoLocations(places));
+    }
     @Test void adminMenuIsComplete(){
         assertEquals(9,menus.tree(1,"ADMIN").size());
     }

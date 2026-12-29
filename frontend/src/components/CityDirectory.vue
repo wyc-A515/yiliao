@@ -55,7 +55,18 @@ export default {
       return Number.isSafeInteger(id)&&id>0?id:undefined
     }
   },
-  created(){this.loadCities(1)},
+  async created(){
+    const id=Number(this.$route.query.entry)
+    if(Number.isSafeInteger(id)&&id>0){
+      try{
+        const row=await this.requests.detail(id)
+        this.city={id:row.cityId,name:row.cityName}
+        this.entry=row
+        return
+      }catch{}
+    }
+    this.loadCities(1)
+  },
   methods:{
     async showAll(){
       await this.$router.replace({path:'/sites'})

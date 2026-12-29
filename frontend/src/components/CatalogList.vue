@@ -12,7 +12,7 @@
     </span>
   </nav>
   <h2 v-else-if="!scope">{{title}}</h2>
-  <p v-if="isInsurance" class="policy-note">甲市、乙市、丙市共用国家医保政策。点击标题查看站内内容，点击“查看原文”打开国家医保局官网。</p>
+  <p v-if="isInsurance" class="policy-note">各城市共用国家医保政策。点击标题查看站内内容，点击“查看原文”打开国家医保局官网。</p>
   <section class="panel">
   <slot name="heading"/>
   <div class="filters">
@@ -25,10 +25,10 @@
     <el-input v-if="path==='/doctors'" v-model="filters.doctorNo" placeholder="医师编号" clearable @keyup.enter.native="search()"></el-input>
     <el-input v-model="filters.name" :placeholder="isSite?'搜索网点名称':'输入'+fields.name" clearable @clear="(selectedCity||scope||entryLabel)&&search()" @keyup.enter.native="search()"></el-input>
     <el-button type="primary" icon="el-icon-search" @click="search()">查询</el-button><el-button @click="search(true)">重置</el-button>
-    <div class="space"></div><el-button v-if="selectedCity&&features.mapKey" @click="map=!map">{{map?'返回列表':'高德地图'}}</el-button>
+    <div class="space"></div><el-button v-if="selectedCity" @click="map=!map">{{map?'返回列表':'高德地图'}}</el-button>
     <el-button v-if="canManage" type="primary" icon="el-icon-plus" @click="show('add')">{{isSite?'新增网点':selectedCity?'新增医院':isDoctor?'登记医师':'新增'}}</el-button>
   </div>
-  <site-map v-if="map" :rows="rows" :city="selectedCity.name" :hospital="!isSite" :editable="canManage&&isSite" @enter="map=false;$emit('enter',$event)" @add="show('add',$event)" @edit="show('edit',$event)"></site-map>
+  <site-map v-if="map" :rows="rows" :city="selectedCity.name" :hospital="!isSite" :editable="canManage" @enter="map=false;$emit('enter',$event)" @add="show('add',$event)" @edit="show('edit',$event)"></site-map>
   <el-table v-else-if="isInsurance" :data="rows" v-loading="loading" row-key="id" empty-text="未找到相关政策">
     <el-table-column label="政策文件" min-width="300">
       <template slot-scope="s">
@@ -62,6 +62,11 @@
       </template>
     </el-table-column>
     <slot name="columns"/>
+    <el-table-column v-if="isDoctor||isSite||['/drugs','/hospitals','/cities'].includes(path)" label="地图" width="106">
+      <template slot-scope="s">
+        <el-button type="text" :disabled="isDoctor&&!s.row.hospitalId" @click="locate(s.row)">{{isDoctor?'所在医院':path==='/drugs'?'地图找药':'查看位置'}}</el-button>
+      </template>
+    </el-table-column>
     <el-table-column v-if="isSite" label="详细地址" min-width="180">
       <template slot-scope="s">
         <span class="site-address">{{s.row.address}}</span>
@@ -86,7 +91,7 @@
   </el-table>
   <el-pagination :total="total" :current-page="page" :page-size="size" :page-sizes="[10,20,50]" layout="total, sizes, prev, pager, next" @current-change="load" @size-change="size=$event;load(1)"></el-pagination>
   </section>
-  <el-dialog :visible.sync="open" :title="modalTitle" :width="isInsurance||(isDoctor&&mode!=='reset')?'640px':'540px'" :close-on-click-modal="false" :show-close="!saving" :close-on-press-escape="!saving" @closed="clear">
+  <el-dialog :visible.sync="open" :title="modalTitle" :custom-class="locationForm?'location-dialog':''" :top="locationForm?'6vh':'15vh'" :width="locationForm?'1080px':isInsurance||(isDoctor&&mode!=='reset')?'640px':'540px'" :close-on-click-modal="false" :show-close="!saving" :close-on-press-escape="!saving" @closed="clear">
     <template v-if="open">
     <article v-if="isInsurance&&mode==='view'" class="policy-article">
       <h3>{{form.name}}</h3>
@@ -99,16 +104,17 @@
       <p v-for="(label,k) in visibleFields" :key="k"><b>{{label}}</b><span>{{display(form,k)}}</span></p>
       <p v-if="isDoctor"><b>登录名</b><span>{{form.username}}</span></p>
       <p v-if="form.insuranceContent"><b>政策内容</b><span>{{form.insuranceContent}} <OfficialLink :url="form.insuranceUrl"/></span></p>
-      <div v-if="path==='/drugs'&&form.insuranceId" class="doctor-hint">药品与政策的关联仅供教学演示，不代表该药品实际可报销。</div>
     </div>
-    <el-form v-else label-position="top" :class="{'doctor-form':isDoctor&&mode!=='reset','policy-form':isInsurance}">
+    <div v-else :class="{'location-editor':locationForm}">
+    <location-picker v-if="locationForm&&pickerCity" :key="form.cityId" :city="pickerCity" :initial="form" :hospital="!isSite" @select="applyPlace" @pending="locating=$event"/>
+    <el-form label-position="top" :class="{'doctor-form':isDoctor&&mode!=='reset','policy-form':isInsurance}">
       <p class="doctor-hint" v-if="isDoctor&&mode==='edit'">
         <template v-if="legacy">原科室为“{{legacy}}”，请补充所属医院并确认科室。</template>
         <template v-else>请依次选择城市、医院和科室。请在医院管理中添加医院，进入医院后可新增科室。</template>
       </p>
       <p v-if="mode==='reset'">{{form.doctorNo}}　{{form.name}}　（{{form.username}}）</p>
       <template v-else>
-      <el-form-item v-for="(label,k) in visibleFields" :key="k" :class="{'wide':isInsurance&&['name','content','sourceUrl'].includes(k)}" :label="label" :error="errors[k]" :required="!optional.includes(k)">
+      <el-form-item v-for="(label,k) in visibleFields" :key="k" :class="{'wide':isInsurance&&['name','content','sourceUrl'].includes(k)}" :label="label" :error="errors[k]" :required="requiredField(k)">
         <el-select v-if="isDoctor&&k==='title'" v-model="form.title" @input="$delete(errors,k)" placeholder="请选择职称">
           <el-option v-for="item in titles" :key="item" :label="item" :value="item"/>
         </el-select>
@@ -123,9 +129,9 @@
         <el-input v-else-if="k==='sourceUrl'" placeholder="粘贴国家医保局文章地址 https://www.nhsa.gov.cn/art/…" v-model.trim="form[k]" @input="$delete(errors,k)"></el-input>
         <el-input v-else :type="['description','content'].includes(k)?'textarea':'text'" :rows="5" v-model="form[k]" @input="$delete(errors,k)"></el-input>
       </el-form-item>
-      <template v-if="isSite">
+      <template v-if="isSite||path==='/hospitals'">
         <el-button type="text" :aria-expanded="coordsOpen" :icon="coordsOpen?'el-icon-arrow-down':'el-icon-arrow-right'" @click="coordsOpen=!coordsOpen">
-          地图坐标（可选）{{form.longitude!=null&&form.latitude!=null?' · 已填写':''}}
+          地图坐标{{form.longitude!=null&&form.latitude!=null?' · 已填写':''}}
         </el-button>
         <div v-if="coordsOpen" class="site-coords">
           <el-form-item v-for="k in ['longitude','latitude']" :key="k" :label="fields[k]" :error="errors[k]">
@@ -148,6 +154,7 @@
         </el-form-item>
       </template>
     </el-form>
+    </div>
     <template v-if="path==='/drugs'">
       <template v-if="mode==='view'">
         <img v-if="image" :src="image" alt="药品图片" class="preview">
@@ -166,10 +173,12 @@
       </div>
     </template>
     </template>
-    <div slot="footer"><el-button @click="open=false" :disabled="saving">{{mode==='view'?'关闭':'取消'}}</el-button>
+    <div slot="footer">
+      <el-button @click="open=false" :disabled="saving">{{mode==='view'?'关闭':'取消'}}</el-button>
+      <el-button v-if="mode==='view'&&(isSite||path==='/hospitals'||path==='/drugs'||(isDoctor&&form.hospitalId))" @click="locate(form)">{{path==='/drugs'?'地图找药':isDoctor?'定位所在医院':'地图导航'}}</el-button>
       <el-button v-if="isSite&&mode==='view'" type="primary" @click="open=false;$emit('enter',form)">查看药品清单</el-button>
       <el-button v-if="path==='/drugs'&&mode==='view'" type="primary" @click="$router.push({path:'/sites',query:{drugId:form.id}})">按城市查询销售地点</el-button>
-      <el-button v-if="mode!=='view'" type="primary" :loading="saving" @click="save">{{mode==='reset'?'确认重置':'保存'}}</el-button></div>
+      <el-button v-if="mode!=='view'" type="primary" :disabled="locating" :loading="saving" @click="save">{{mode==='reset'?'确认重置':'保存'}}</el-button></div>
   </el-dialog>
   <AccountCreated v-if="receipt" :account="receipt" @dismiss="receipt=null"/>
 </div>
@@ -177,18 +186,21 @@
 <script>
 import {catalog,refs,optional} from '../catalog'
 import AccountCreated from './AccountCreated.vue'
+import LocationPicker from './LocationPicker.vue'
 import SiteMap from '../views/SiteMap.vue'
 import OfficialLink from '../views/insurance/OfficialLink.vue'
 import {drugOptions} from '../api/site'
 const empty=()=>({hospitalId:'',name:'',doctorNo:'',companyId:'',cityId:'',drugId:''})
 export default {
-  components:{SiteMap,AccountCreated,OfficialLink},
+  components:{SiteMap,LocationPicker,AccountCreated,OfficialLink},
   props:{requests:{type:Object,required:true},selectedCity:Object,scope:Object,entryLabel:String,listParams:Object},
   data(){return {path:this.scope?.path||this.$route.path,refs,optional,options:{},rows:[],total:0,page:1,size:10,
     filters:empty(),applied:{},seq:0,loading:false,loadFailed:false,saving:false,mode:'',open:false,form:{},
-    summary:null,coordsOpen:false,drugChoices:[],confirmPassword:'',
+    summary:null,locating:false,coordsOpen:false,drugChoices:[],confirmPassword:'',
     receipt:null,legacy:'',titles:['住院医师','主治医师','副主任医师','主任医师'],errors:{},file:null,preview:'',map:false,stamp:Date.now()}},
   computed:{
+    locationForm(){return (this.isSite||this.path==='/hospitals')&&['add','edit'].includes(this.mode)},
+    pickerCity(){return (this.options.cityId||[]).find(c=>c.id===this.form.cityId)?.name||''},
     canManage(){return this.admin&&!this.scope},
     operationWidth(){
       if(this.entryLabel)return this.admin?(this.path==='/cities'?140:190):100
@@ -213,6 +225,7 @@ export default {
       return this.applied.name?'未找到匹配的网点，请更换名称或重置筛选':'暂无销售网点'
     },
     visibleFields(){
+      if(this.path==='/hospitals')return {name:'医院名称',cityId:'所属城市',address:'医院地址（可选）'}
       if(!this.isSite)return this.fields
       const fields={name:'网点名称',cityId:'所属城市',address:'详细地址'}
       if(this.mode!=='view'&&this.fields.isPharmacy)fields.isPharmacy='是否药店'
@@ -249,10 +262,39 @@ export default {
     if(this.selector)this.optionsFor(this.selector)
     if(this.canManage&&this.isDoctor&&this.$route.query.new)this.show('add')
   },
+  activated(){
+    if(this._returnDetail){
+      const id=this._returnDetail
+      this._returnDetail=null
+      this.show('view',{id})
+    }
+  },
   beforeDestroy(){this.seq++;this.receipt=null;this.clear()},
   methods:{
+    applyPlace(place){
+      if(!place)return
+      for(const key of ['name','address','longitude','latitude']){
+        if(key==='name'&&!place.name)continue
+        this.$set(this.form,key,place[key])
+        this.$delete(this.errors,key)
+      }
+      this.coordsOpen=false
+    },
+    requiredField(k){return !optional.includes(k)&&!(this.path==='/hospitals'&&k==='address')},
+    locate(row){
+      if(this.open&&this.mode==='view'){
+        this._returnDetail=row.id
+        this.open=false
+      }
+      const site=this.isSite||this.path==='/drugs'||(this.path==='/cities'&&!this.admin)
+      const query={mode:site?'site':'hospital'}
+      if(this.path==='/drugs')query.drugId=row.id
+      else if(this.path==='/cities')query.cityId=row.id
+      else {query.cityId=row.cityId;query.id=this.isDoctor?row.hospitalId:row.id}
+      this.$router.push({path:'/map',query})
+    },
     optionLabel(k,o){
-      if(this.isSite)return o.name
+      if(this.isSite||this.path==='/hospitals')return o.name
       const prefix=k==='hospitalId'&&!this.isDoctor?o.cityName+' · ':''
       return prefix+o.name+' #'+o.id
     },
@@ -274,6 +316,11 @@ export default {
       return all
     },
     referenceChanged(k){
+      if(k==='cityId'&&(this.isSite||this.path==='/hospitals')){
+        this.locating=false
+        this.$set(this.form,'longitude',null)
+        this.$set(this.form,'latitude',null)
+      }
       this.$delete(this.errors,k)
       if(!this.isDoctor)return
       if(k==='cityId'){
@@ -354,6 +401,7 @@ export default {
       this.$delete(this.errors,'image')
     },
     clear(){
+      this.locating=false
       this.resetImage()
       this.errors={}
       this.confirmPassword=''
@@ -364,7 +412,7 @@ export default {
       try{
         this.clear()
         this.mode=mode
-        this.coordsOpen=row.longitude!=null&&mode==='add'
+        this.coordsOpen=false
         const data=row.id?await this.requests.detail(row.id):{...this.applied,...row}
         if(mode==='edit'||mode==='add'){
           const keys=Object.keys(this.fields).filter(k=>refs[k])
@@ -388,7 +436,7 @@ export default {
       this.preview=URL.createObjectURL(f)
     },
     async save(){
-      if(this.saving)return
+      if(this.saving||this.locating)return
       const id=this.form.id
       const reset=this.mode==='reset'
       let keys=reset?['newPassword']:Object.keys(this.fields)
@@ -398,7 +446,7 @@ export default {
       let data={}
       for(const k of keys){
         const value=this.form[k]
-        if(!optional.includes(k)&&!String(value??'').trim())return this.fieldError(k,(refs[k]?'请选择':'请填写')+(this.fields[k]||labels[k]))
+        if(this.requiredField(k)&&!String(value??'').trim())return this.fieldError(k,(refs[k]?'请选择':'请填写')+(this.fields[k]||labels[k]))
         data[k]=value??null
       }
       if(this.passwordKey){

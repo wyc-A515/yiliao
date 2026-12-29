@@ -5,6 +5,7 @@
     <i class="el-icon-arrow-right"></i>
     <h2>{{hospital.name}}</h2>
     <span>{{hospital.cityName}}</span>
+    <el-button type="text" @click="$router.push({path:'/map',query:{mode:'hospital',cityId:hospital.cityId,id:hospital.id}})">医院导航</el-button>
   </nav>
   <section class="panel" v-loading="loading">
     <div class="hospital-tabs">

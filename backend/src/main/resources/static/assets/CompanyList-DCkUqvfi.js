@@ -1,4 +1,4 @@
-import{r as n,c as a}from"./CatalogList-CUCnijK2.js";import{r as t}from"./drug-_4a1N_0E.js";import"./index-ABPvhnBo.js";import"./SiteMap-Bz8LGzRn.js";const e=n("/companies"),s={name:"CompanyList",components:{CatalogList:a},data:()=>({requests:e,drugs:t,company:null}),methods:{back(){this.company=null,this.$refs.companies.load()}}};s.template=`
+import{c as n}from"./CatalogList-DyFaS_IU.js";import{r as a}from"./site-DYj0NUn1.js";import{r as t}from"./drug-DR3PJ3Ym.js";import"./index-DceWpNon.js";const e=a("/companies"),s={name:"CompanyList",components:{CatalogList:n},data:()=>({requests:e,drugs:t,company:null}),methods:{back(){this.company=null,this.$refs.companies.load()}}};s.template=`
 <div>
   <CatalogList v-show="!company" ref="companies" :requests="requests" :list-params="{includeDrugCount:true}"
     entry-label="查看药品" @enter="company=$event">

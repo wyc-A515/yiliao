@@ -219,13 +219,16 @@ public class CatalogService {
             throw invalid("cityId","该医院已有科室，不能直接变更城市");
         if(id!=null&&c==DEPARTMENT&&!Objects.equals(old.get("hospitalId"),v.get("hospitalId"))&&count("doctor where department_id=?",id)>0)
             throw invalid("hospitalId","该科室已有医师，不能直接变更医院");
-        if(c==SALE_SITE){
+        if(c==SALE_SITE||c==HOSPITAL){
             var x=coordinate(body.get("longitude"),"longitude",180);
             var y=coordinate(body.get("latitude"),"latitude",90);
             if((x==null)!=(y==null))throw invalid(x==null?"longitude":"latitude","请同时填写经纬度");
             v.put("longitude",x);
             v.put("latitude",y);
-            v.put("isPharmacy",dashboard?Boolean.TRUE.equals(body.get("isPharmacy")):old.getOrDefault("isPharmacy",false));
+            if(c==HOSPITAL){
+                Object address=body.get("address");
+                v.put("address",address==null||address.toString().isBlank()?null:text(address,"address","地址",255));
+            }else v.put("isPharmacy",dashboard?Boolean.TRUE.equals(body.get("isPharmacy")):old.getOrDefault("isPharmacy",false));
         }
         if(c==DOCTOR&&id==null)v.put("userId",createDoctorAccount(body));
         if(c==DRUG)v.put("imagePath",images.save(image,(String)old.get("imagePath")));
@@ -240,7 +243,53 @@ public class CatalogService {
             if(c==DOCTOR)throw duplicate("doctorNo","医师编号已存在");
             throw e;
         }
-        return detail(c,((Number)q.get("id")).longValue());
+        long savedId=((Number)q.get("id")).longValue();
+        if(c==HOSPITAL&&(body.containsKey("address")||body.containsKey("longitude")||body.containsKey("latitude"))){
+            db.update("DELETE FROM hospital_geo WHERE hospital_id=?",savedId);
+            if(v.get("address")!=null||v.get("longitude")!=null)
+                db.update("INSERT INTO hospital_geo(hospital_id,address,longitude,latitude) VALUES(?,?,?,?)",
+                    savedId,v.get("address"),v.get("longitude"),v.get("latitude"));
+        }
+        return detail(c,savedId);
+    }
+
+    // Replace only the original teaching fixtures. Preserve IDs and dependent records.
+    public Map<String,Integer> replaceDemoLocations(List<Map<String,Object>> places)throws IOException{
+        String[] cities={"沈阳市","大连市","鞍山市"};
+        String[] hospitals={"仁和","松林","滨江","明德","云山","康宁"};
+        String[] stores={"惠民药店","康宁药店","仁和药店"};
+        double[][] centers={{123.43,41.81},{121.62,38.92},{122.99,41.11}};
+        if(places.size()!=15)throw invalid("places","需要六家医院和九家药店");
+        Set<String> names=new HashSet<>(),points=new HashSet<>();
+        for(int i=0;i<3;i++){
+            String prefix="甲乙丙".substring(i,i+1),demo=prefix+"市";
+            long city=i+1;
+            if(!demo.equals(one(CITY,city,true).get("name"))||count("city where name=?",cities[i])!=0)
+                throw new Problem(409,"CITY_CHANGED","城市已迁移或已有同名城市，未修改资料");
+            for(int k=0;k<5;k++){
+                boolean hospital=k<2;
+                long id=hospital?2*i+k+1:3*i+k-1;
+                Catalog kind=hospital?HOSPITAL:SALE_SITE;
+                var before=one(kind,id,true);
+                String expected=hospital?demo+hospitals[2*i+k]+"医院":stores[k-2];
+                if(!expected.equals(before.get("name"))||((Number)before.get("cityId")).longValue()!=city||
+                   (hospital?(before.get("longitude")!=null||before.get("address")!=null):
+                     !(prefix+"路"+(k-1)+"号").equals(before.get("address"))))
+                    throw new Problem(409,"DATA_CHANGED","原始样例已修改，已取消整批替换："+expected);
+                var r=places.get(i*5+k);
+                String name=text(r.get("name"),"name","地点名称",128);
+                String address=text(r.get("address"),"address","详细地址",255);
+                var x=coordinate(r.get("longitude"),"longitude",180);
+                var y=coordinate(r.get("latitude"),"latitude",90);
+                if(!cities[i].equals(r.get("city"))||!(hospital?"hospital":"site").equals(r.get("kind"))||
+                   x==null||y==null||Math.abs(x.doubleValue()-centers[i][0])>0.65||Math.abs(y.doubleValue()-centers[i][1])>0.55||
+                   !names.add(city+":"+name)||!points.add(x.stripTrailingZeros()+":"+y.stripTrailingZeros()))
+                    throw invalid("places","请核对城市、类型和位置，不能重复选点");
+                save(kind,id,Map.of("cityId",city,"name",name,"address",address,"longitude",x,"latitude",y,"isPharmacy",true),null);
+            }
+            db.update("UPDATE city SET name=? WHERE id=?",cities[i],city);
+        }
+        return Map.of("cities",3,"hospitals",6,"sites",9);
     }
 
     private long count(String sql,Object... args){return db.queryForObject("select count(*) from "+sql,Long.class,args);}
@@ -291,6 +340,7 @@ public class CatalogService {
     public void delete(Catalog c,long id){
         var old=one(c,id,true);
         checkReferences(c,id);
+        if(c==HOSPITAL)db.update("DELETE FROM hospital_geo WHERE hospital_id=?",id);
         mapper(c).delete(query(c,id));
         if(c==DOCTOR)db.update("update sys_user set enabled=false where id=?",old.get("userId"));
         if(c==DRUG)images.onCompletion(null,(String)old.get("imagePath"));

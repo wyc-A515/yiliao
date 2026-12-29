@@ -27,6 +27,11 @@ public class YiliaoApplication {
     @Bean BCryptPasswordEncoder encoder(){return new BCryptPasswordEncoder();}
     @Bean ApplicationRunner initialize(JdbcTemplate db, Environment env, BCryptPasswordEncoder encoder){
         return args->{
+            db.execute("""
+                CREATE TABLE IF NOT EXISTS hospital_geo (
+                  hospital_id BIGINT PRIMARY KEY, address VARCHAR(255),
+                  longitude DECIMAL(10,7), latitude DECIMAL(10,7))
+                """);
             boolean demo=env.acceptsProfiles(org.springframework.core.env.Profiles.of("demo"));
             if(db.queryForObject("select count(*) from sys_user",Long.class)>0){
                 if(demo){

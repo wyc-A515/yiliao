@@ -27,7 +27,7 @@ public class AmapController {
     }
 
     // Only forward JS API requests for the map and place search, never session headers.
-    @GetMapping({"/v3/log/init","/v3/place/text","/v5/place/text","/v4/map/styles","/v3/config/district"})
+    @GetMapping({"/v3/log/init","/v3/place/text","/v5/place/text","/v3/geocode/regeo","/v3/place/around","/v5/place/around","/v4/map/styles","/v3/config/district"})
     public ResponseEntity<byte[]> forward(HttpServletRequest request) {
         String query = request.getQueryString();
         if (publicKey().isEmpty() || query == null || query.length() > 6000 ||

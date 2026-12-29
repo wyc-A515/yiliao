@@ -23,7 +23,7 @@ const StatusPage={
   </section>`
 }
 const routes=[
-  {path:'/map',component:()=>import('../views/SiteMap.vue')},
+  {path:'/map',component:()=>import('../views/MedicalDirectory.vue')},
   {path:'/departments',redirect:'/hospitals'},
   {path:'/403',component:StatusPage,props:{code:403,title:'无权限访问',description:'当前账号没有此页面的访问权限，请从左侧菜单选择可用功能。'}},
   {path:'/404',component:StatusPage,props:{code:404,title:'页面不存在',description:'请检查访问地址，或从左侧菜单重新进入。'}},
@@ -32,7 +32,7 @@ export const router=new Router({routes})
 router.beforeEach((to,from,next)=>{
   const u=store.getters.user
   if(!u)return next()
-  if((to.path==='/map'&&store.getters.features.mapKey)||['/home','/403','/404'].includes(to.path)||u.data.permissions.some(m=>m.path===to.path))return next()
+  if((to.path==='/map')||['/home','/403','/404'].includes(to.path)||u.data.permissions.some(m=>m.path===to.path))return next()
   if(['/', '/login'].includes(to.path))return next('/home')
   next({path:Object.hasOwn(catalog,to.path)?'/403':'/404',replace:true})
 })
@@ -48,7 +48,7 @@ export function register(allowed){
 }
 export function restoreRoute(target,allowed){
   const path=router.resolve(target||'/home').route.path
-  const known=(path==='/map'&&store.getters.features.mapKey)||path==='/departments'||allowed.some(m=>m.path===path)||['/403','/404'].includes(path)
+  const known=(path==='/map')||path==='/departments'||allowed.some(m=>m.path===path)||['/403','/404'].includes(path)
   const dest=known?target:['/','/login','/home'].includes(path)?'/home':Object.hasOwn(catalog,path)?'/403':'/404'
   return router.replace(dest).catch(e=>{if(e.name!=='NavigationDuplicated')throw e})
 }

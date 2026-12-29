@@ -14,7 +14,7 @@ export const catalog = {
   "/hospitals": {
     "title": "医院管理",
     "component": "HospitalList",
-    "fields": {"name":"医院名称","cityId":"所属城市"}
+    "fields": {"name":"医院名称","cityId":"所属城市","address":"医院地址","longitude":"经度","latitude":"纬度"}
   },
   "/companies": {
     "title": "医药公司",

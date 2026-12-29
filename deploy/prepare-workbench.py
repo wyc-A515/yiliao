@@ -34,10 +34,6 @@ umask 077
 if [ "$(id -u)" != 0 ]; then echo '请通过 Workbench 以 root 身份执行。'; exit 1; fi
 if [ "$(readlink -f "$0")" != /root/map.sh ]; then echo '请上传到 /root/map.sh'; exit 1; fi
 chmod 600 /root/map.sh
-if ! systemctl is-active --quiet yiliao || [ ! -f /opt/yiliao/app.jar ] || [ "$(systemctl show -p WorkingDirectory --value yiliao)" != /var/lib/yiliao ]; then
-  echo '服务名称或应用路径与原部署记录不同，已停止。'
-  exit 1
-fi
 work=$(mktemp -d /root/yiliao-map.XXXXXXXX)
 cleanup(){
   rm -f -- "$work/payload.tar" "$work/update.sh" "$work/amap.properties" "$work/app.jar"

@@ -23,7 +23,9 @@ export function loadMap(key){
   })
   return pending
 }
+export const demoCity=name=>['甲市','乙市','丙市'].includes(name)
 export function point(row){
+  if(demoCity(row.cityName))return null
   if(row.longitude==null||row.latitude==null||row.longitude===''||row.latitude==='')return null
   const x=Number(row.longitude),y=Number(row.latitude)
   return Math.abs(x)<=180&&Math.abs(y)<=90?[x,y]:null

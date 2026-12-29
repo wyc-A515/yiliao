@@ -9,7 +9,7 @@
       <button v-for="m in menus" :key="m.name" @click="$router.push(m.path)">
         <MenuIcon :path="m.path"/>{{m.meta.title}}<span aria-hidden="true">›</span>
       </button>
-      <button v-if="features.mapKey" @click="$router.push('/map')">
+      <button @click="$router.push('/map')">
         <MenuIcon path="/map"/>医疗地图<span aria-hidden="true">›</span>
       </button>
     </div>
@@ -24,7 +24,7 @@ import MenuIcon from '../../components/MenuIcon.vue'
 
 export default {
   components:{MenuIcon,TitleChart:()=>import('../../components/TitleChart.vue')},
-  data:()=>({stats:null,tips:['按名称查询药品，查看规格、所属公司和医保政策。','按城市查找销售地点，核对同名网点的详细地址。'],labels:{doctors:'医师',companies:'医药公司',drugs:'药品',pharmacies:'药店'},colors:['#1769aa','#1cb2a1','#e6a34d','#747acb','#57b3dd']}),
+  data:()=>({stats:null,tips:['按名称查询药品，查看规格、所属公司和医保政策。','点击「地图找药」查看有库存的网点和路线。'],labels:{doctors:'医师',companies:'医药公司',drugs:'药品',pharmacies:'药店'},colors:['#1769aa','#1cb2a1','#e6a34d','#747acb','#57b3dd']}),
   async created(){if(this.features.dashboard)this.stats=await this.$api.get('/dashboard')},
   computed:{
     pie(){
